@@ -26,7 +26,7 @@ uv run python -m src.main
 
 Default listen address is `0.0.0.0` and port **3000** (override with `PORT`). Default DB URL matches local Postgres: `postgresql://postgres:postgres@localhost:5432/student_personalizer` (see `src/constants.py`).
 
-On startup the app creates tables, seeds RBAC, and ensures a bootstrap admin (see `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env.example`).
+On startup the app creates tables and seeds RBAC (`AuthService.ensure_rbac_seed`). **There is no default admin user.** If the `user` table is empty, non-setup API routes respond with **503** until first-run setup finishes. Open the client at **`/setup`** (or call `GET /api/auth/setup/status` / `POST /api/auth/setup`) to create the first **super_admin** account.
 
 ## Scripts
 
@@ -55,6 +55,8 @@ Copy `server/.env.example` and adjust. Common variables:
 | `JWT_SECRET_KEY` | Required when `AUTH_REQUIRED=true` |
 | `FIELD_ENCRYPTION_KEY` / `HASH_PEPPER` | Required when `FIELD_ENCRYPTION_REQUIRED=true` (production hardening) |
 | `ENABLE_DEBUG` | When true: mounts `/docs`, `/redoc`, and the optional `/api/debug` router |
+
+There are no `ADMIN_EMAIL` / `ADMIN_PASSWORD` (or similar) variables; initial super admin is created only through the setup flow above.
 
 Validated settings and startup security checks live in `src/config.py`. Refresh tokens use an **httpOnly** cookie; the SPA should use `credentials: "include"`. For split origins (separate app vs API hostnames), you typically need `COOKIE_SAMESITE` / `COOKIE_SECURE` - notes are in `.env.example`.
 

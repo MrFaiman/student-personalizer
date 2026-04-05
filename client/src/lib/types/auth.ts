@@ -76,3 +76,8 @@ export type SchoolOption = z.infer<typeof SchoolOptionSchema>;
 
 export const UsersSchema = z.array(UserSchema);
 export type Users = z.infer<typeof UsersSchema>;
+
+export const SetupStatusSchema = z.object({
+  setup_required: z.boolean(),
+});
+export type SetupStatus = z.infer<typeof SetupStatusSchema>;

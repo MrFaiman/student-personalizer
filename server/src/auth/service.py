@@ -242,7 +242,7 @@ class AuthService:
         ).all()
 
         if password_in_history(req.new_password, [h.hashed_password for h in history]):
-            raise HTTPException(status_code=422, detail="Cannot reuse one of the most recent passwords")
+            raise HTTPException(status_code=422, detail={"password_errors": ["password_reuse_not_allowed"]})
 
         new_hash = hash_password(req.new_password)
         user.hashed_password = new_hash
@@ -280,28 +280,6 @@ class AuthService:
             success=True,
             detail={"must_change_password": must_change},
         )
-
-    def ensure_default_admin(self) -> None:
-        """Ensure at least one privileged user exists."""
-        count = self.session.exec(select(User)).first()
-        if count is None:
-            import os
-            admin_email = os.getenv("ADMIN_EMAIL", "admin@school.local").lower().strip()
-            default_pass = os.getenv("ADMIN_PASSWORD") or os.getenv("DEFAULT_ADMIN_PASSWORD", "Admin@1234!")
-            admin = User(
-                email=admin_email,
-                display_name="Administrator",
-                hashed_password=hash_password(default_pass),
-                role=UserRole.system_admin,
-                must_change_password=True,
-            )
-            self.session.add(admin)
-            self.session.add(PasswordHistory(user_id=admin.id, hashed_password=admin.hashed_password))
-            self.session.commit()
-            logger.warning(
-                "default_admin_created",
-                extra={"email": admin.email, "note": "Change password immediately"},
-            )
 
     def ensure_rbac_seed(self) -> None:
         """Idempotently seed baseline RBAC roles and backfill assignments.

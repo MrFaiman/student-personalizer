@@ -105,6 +105,25 @@
   "noData": "אין נתונים להצגה",
   "viewStudent": "צפה בתלמיד",
   "viewDetails": "צפה בפרטים",
+  "passwordErrors": {
+    "password_too_short": "הסיסמה חייבת להכיל לפחות 10 תווים",
+    "password_missing_uppercase": "הסיסמה חייבת להכיל לפחות אות גדולה אחת",
+    "password_missing_lowercase": "הסיסמה חייבת להכיל לפחות אות קטנה אחת",
+    "password_missing_digit": "הסיסמה חייבת להכיל לפחות ספרה אחת",
+    "password_missing_special": "הסיסמה חייבת להכיל לפחות תו מיוחד אחד",
+    "password_reuse_not_allowed": "לא ניתן לעשות שימוש חוזר בסיסמה ממסגרת הסיסמאות האחרונות"
+  },
+  "setup": {
+    "title": "הגדרה ראשונית",
+    "subtitle": "יצירת חשבון מנהל ראשי למערכת",
+    "superAdminNote": "חשבון זה יקבל הרשאות מלאות (Super Admin)",
+    "displayName": "שם מלא",
+    "displayNamePlaceholder": "הזן שם מלא",
+    "passwordMismatch": "הסיסמאות אינן תואמות",
+    "error": "שגיאה ביצירת החשבון",
+    "creating": "יוצר חשבון...",
+    "createAccount": "יצירת חשבון מנהל ראשי"
+  },
   "auth": {
     "loginSubtitle": "כניסה למערכת הניהול הפדגוגי",
     "email": "כתובת אימייל",

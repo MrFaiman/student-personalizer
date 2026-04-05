@@ -14,19 +14,22 @@ from .logging_config import setup_logging
 from .middleware.rate_limit import RATE_LIMIT_ENABLED, limiter
 from .middleware.request_log import RequestLoggingMiddleware
 from .middleware.security_headers import SecurityHeadersMiddleware
+from .middleware.setup_guard import SetupGuardMiddleware
 from .routers import analytics, classes, config, ingestion, ml, open_day, students, subjects, teachers
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Initialize database and create default admin on startup."""
+    """Initialize database on startup. First-run setup is done via POST /api/auth/setup."""
     setup_logging()
     init_db()
 
-    # Ensure at least one admin user exists
+    from .auth.models import User
     from .auth.service import AuthService
+    from sqlmodel import select
     with next(get_session()) as session:
-        AuthService(session).ensure_default_admin()
+        has_users = session.exec(select(User)).first() is not None
+        app.state.setup_required = not has_users
         AuthService(session).ensure_rbac_seed()
 
     yield
@@ -48,6 +51,9 @@ if RATE_LIMIT_ENABLED:
     app.state.limiter = limiter
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.add_middleware(SlowAPIMiddleware)
+
+# Block all routes until first-run setup is complete
+app.add_middleware(SetupGuardMiddleware)
 
 # Security headers (add first so every response gets them)
 app.add_middleware(SecurityHeadersMiddleware)

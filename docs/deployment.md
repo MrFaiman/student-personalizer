@@ -33,7 +33,6 @@
 | `INACTIVITY_TIMEOUT_MINUTES` | Session inactivity cutoff | `30` |
 | `MAX_UPLOAD_SIZE_MB` | Max Excel upload size | `50` |
 | `UPLOAD_DIR` | Directory for uploaded files | `uploads/` |
-| `DEFAULT_ADMIN_PASSWORD` | Initial admin password (change immediately) | `Admin@1234!` |
 
 ### Generating Secrets
 
@@ -86,13 +85,14 @@ The server manages schema at runtime using `SQLModel.metadata.create_all()` on s
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-### 5. First Login
+### 5. First-run setup (super admin)
 
-Connect to `https://<your-domain>` and log in with:
-- Email: `admin@school.local`
-- Password: the value of `DEFAULT_ADMIN_PASSWORD` (default: `Admin@1234!`)
+There is **no** default admin account or `DEFAULT_ADMIN_PASSWORD` env var. After the stack is up and the database is empty:
 
-**Change the password immediately after first login.**
+1. Open `https://<your-domain>/setup` in the browser (the SPA redirects here while setup is required).
+2. Submit the form to create the first **super_admin** (backed by `POST /api/auth/setup`).
+
+Until setup completes, most API calls return **503** with `setup_required` in the JSON body (and `setup_url` pointing at `/api/auth/setup`). After first sign-in, admin roles must enroll MFA before using the rest of the API; use a strong password.
 
 ## Network Architecture
 

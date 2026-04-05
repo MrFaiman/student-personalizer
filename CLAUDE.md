@@ -70,6 +70,7 @@ routers/  →  services/  →  models.py (SQLModel tables)
 - `DATABASE_URL` — PostgreSQL connection (default: `postgresql://postgres:postgres@localhost:5432/student_personalizer`)
 - `ORIGIN_URL` — CORS allowed origin (default: `http://localhost:5173`)
 - `PORT` — Server port (default: `3000`)
+- **First admin** — No env-based default user; empty DB → client `/setup` or `POST /api/auth/setup` for the first `super_admin`.
 
 ### Client (`client/.env`)
 - `VITE_API_URL` — API base URL

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError
-from sqlmodel import Session, select
+from sqlmodel import Session, select  # noqa: F401 (select used in setup endpoints)
 
 from ..audit.service import log_event
 from ..config import settings
@@ -14,7 +14,7 @@ from ..middleware.rate_limit import rate_limit
 from .current_user import CurrentUser
 from .dependencies import get_current_user, get_db_user, require_admin
 from .mfa import check_mfa_code, disable_mfa, setup_mfa, verify_mfa_setup
-from .models import User
+from .models import User, UserRole
 from .refresh_cookie import access_token_json_response, attach_refresh_cookie, clear_refresh_cookie
 from .schemas import (
     AdminResetPasswordRequest,
@@ -29,6 +29,8 @@ from .schemas import (
     RefreshRequest,
     SchoolOptionResponse,
     SelectSchoolRequest,
+    SetupRequest,
+    SetupStatusResponse,
     SsoCompleteRequest,
     UpdateUserRequest,
     UserResponse,
@@ -42,6 +44,39 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 _bearer = HTTPBearer(auto_error=False)
+
+
+@router.get("/setup/status", response_model=SetupStatusResponse)
+async def setup_status(session: Session = Depends(get_session)):
+    """Return whether first-run setup is still required (no users exist)."""
+    has_users = session.exec(select(User)).first() is not None
+    return SetupStatusResponse(setup_required=not has_users)
+
+
+@router.post("/setup", response_model=UserResponse, status_code=201)
+@rate_limit("5/minute")
+async def setup(request: Request, body: SetupRequest, session: Session = Depends(get_session)):
+    """Create the first super_admin account. Only works when no users exist."""
+    existing = session.exec(select(User)).first()
+    if existing:
+        raise HTTPException(status_code=409, detail="Setup already completed")
+
+    user = AuthService(session).create_user(
+        CreateUserRequest(
+            email=body.email,
+            display_name=body.display_name,
+            password=body.password,
+            role=UserRole.super_admin,
+            must_change_password=False,
+        )
+    )
+    # Backfill RBAC link for the new user
+    AuthService(session).ensure_rbac_seed()
+    # Mark setup complete in app state
+    request.app.state.setup_required = False
+    log_event(session, action="setup_complete", user_id=user.id, user_email=user.email, success=True)
+    logger.info("setup_complete", extra={"user_id": str(user.id), "email": user.email})
+    return user
 
 
 @router.post("/login")

@@ -30,6 +30,8 @@ VITE_API_URL=http://localhost:3000
 
 The API client sends cookies with requests (`credentials: "include"`) for refresh-token auth.
 
+**Empty database:** If the server has no users yet, the root layout sends you to **`/setup`** to create the first super admin (`POST /api/auth/setup`). Until then, most `/api/*` calls return 503.
+
 ## Scripts
 
 | Command | Purpose |

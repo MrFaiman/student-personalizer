@@ -31,23 +31,26 @@ def needs_rehash(hashed: str) -> bool:
 
 
 def validate_password_policy(password: str) -> list[str]:
-    """Return list of policy violations (empty = valid)."""
+    """Return list of i18n key violations (empty = valid).
+
+    Keys are resolved by the frontend under the ``passwordErrors`` namespace.
+    """
     errors: list[str] = []
 
     if len(password) < PASSWORD_MIN_LENGTH:
-        errors.append(f"Password must be at least {PASSWORD_MIN_LENGTH} characters long")
+        errors.append("password_too_short")
 
     if not re.search(r"[A-Z]", password):
-        errors.append("Password must contain at least one uppercase letter")
+        errors.append("password_missing_uppercase")
 
     if not re.search(r"[a-z]", password):
-        errors.append("Password must contain at least one lowercase letter")
+        errors.append("password_missing_lowercase")
 
     if not re.search(r"\d", password):
-        errors.append("Password must contain at least one digit")
+        errors.append("password_missing_digit")
 
     if not re.search(r"[!@#$%^&*()_+\-=\[\]{};':\"\\|,.<>\/?]", password):
-        errors.append("Password must contain at least one special character")
+        errors.append("password_missing_special")
 
     return errors
 

@@ -4,6 +4,7 @@ import {
   MfaBackupCodesResponseSchema,
   MfaSetupResponseSchema,
   SchoolOptionsSchema,
+  SetupStatusSchema,
   SsoStatusSchema,
   UserSchema,
   type AccessTokenResponse,
@@ -11,12 +12,28 @@ import {
   type MfaBackupCodesResponse,
   type MfaSetupResponse,
   type SchoolOption,
+  type SetupStatus,
   type SsoStatus,
   type User,
 } from "../types/auth";
 import { API_BASE_URL } from "./base-url";
 
 const cred: RequestCredentials = "include";
+
+function detailToMessage(detail: unknown, status: number): string {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    // FastAPI 422 validation errors: [{loc, msg, type}, ...]
+    return detail
+      .map((e) => (e !== null && typeof e === "object" && "msg" in e ? String((e as Record<string, unknown>).msg) : String(e)))
+      .join("; ");
+  }
+  if (detail !== null && typeof detail === "object") {
+    const d = detail as Record<string, unknown>;
+    if (Array.isArray(d.password_errors)) return (d.password_errors as string[]).join("; ");
+  }
+  return detail != null ? JSON.stringify(detail) : `HTTP ${status}`;
+}
 
 async function post<T>(
   endpoint: string,
@@ -31,7 +48,7 @@ async function post<T>(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail ?? `HTTP ${res.status}`);
+    throw new Error(detailToMessage(err.detail, res.status));
   }
   return schema.parse(await res.json());
 }
@@ -120,6 +137,15 @@ export const authApi = {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return SsoStatusSchema.parse(await res.json());
   },
+
+  setupStatus: async (): Promise<SetupStatus> => {
+    const res = await fetch(`${API_BASE_URL}/api/auth/setup/status`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return SetupStatusSchema.parse(await res.json());
+  },
+
+  setup: (email: string, display_name: string, password: string): Promise<User> =>
+    post("/api/auth/setup", { email, display_name, password }, UserSchema),
 
   changePassword: async (
     token: string,

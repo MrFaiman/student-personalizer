@@ -122,3 +122,13 @@ class SchoolOptionResponse(BaseModel):
 
 class SelectSchoolRequest(BaseModel):
     school_id: int
+
+
+class SetupRequest(BaseModel):
+    email: str
+    display_name: str
+    password: str
+
+
+class SetupStatusResponse(BaseModel):
+    setup_required: bool

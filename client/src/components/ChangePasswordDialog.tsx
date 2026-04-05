@@ -123,7 +123,7 @@ export function ChangePasswordDialog({ open, onSuccess }: Props) {
           {errors.length > 0 && (
             <ul className="text-sm text-destructive bg-destructive/10 rounded-md px-3 py-2 space-y-1">
               {errors.map((e, i) => (
-                <li key={i}>{e}</li>
+                <li key={i}>{t(`passwordErrors.${e}`, { defaultValue: e })}</li>
               ))}
             </ul>
           )}

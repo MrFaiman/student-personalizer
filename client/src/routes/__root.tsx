@@ -21,6 +21,7 @@ function RootComponent() {
     if (!s.isAuthenticated || !s.user) return true;
     return !!s.accessToken;
   });
+  const [setupChecked, setSetupChecked] = useState(false);
 
   useEffect(() => {
     return useAuthStore.persist.onFinishHydration(() => setHydrated(true));
@@ -29,6 +30,20 @@ function RootComponent() {
   useEffect(() => {
     useConfigStore.getState().fetch();
   }, []);
+
+  // Check first-run setup status before anything else
+  useEffect(() => {
+    if (currentPath === "/setup") {
+      setSetupChecked(true);
+      return;
+    }
+    void authApi.setupStatus().then(({ setup_required }) => {
+      if (setup_required) {
+        navigate({ to: "/setup" });
+      }
+      setSetupChecked(true);
+    }).catch(() => setSetupChecked(true));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!hydrated) return;
@@ -70,16 +85,16 @@ function RootComponent() {
     })();
   }, [navigate]);
 
-  const onPublicAuthRoute = currentPath === "/login" || currentPath === "/enroll/mfa";
+  const onPublicRoute = currentPath === "/login" || currentPath === "/enroll/mfa" || currentPath === "/setup";
   const sessionReady = !!accessToken && !!user;
 
   useEffect(() => {
-    if (!hydrated || !sessionBootstrapped) return;
-    if (onPublicAuthRoute) return;
+    if (!hydrated || !sessionBootstrapped || !setupChecked) return;
+    if (onPublicRoute) return;
     if (!sessionReady) {
       navigate({ to: "/login" });
     }
-  }, [hydrated, sessionBootstrapped, sessionReady, onPublicAuthRoute, navigate]);
+  }, [hydrated, sessionBootstrapped, setupChecked, sessionReady, onPublicRoute, navigate]);
 
   useEffect(() => {
     const u = useAuthStore.getState().user;
@@ -96,7 +111,7 @@ function RootComponent() {
     }
   }, [sessionReady, currentPath, navigate]);
 
-  if (onPublicAuthRoute) {
+  if (onPublicRoute) {
     return (
       <HelmetProvider>
         <Outlet />
@@ -104,7 +119,7 @@ function RootComponent() {
     );
   }
 
-  if (!hydrated || !sessionBootstrapped) {
+  if (!hydrated || !sessionBootstrapped || !setupChecked) {
     return null;
   }
 
