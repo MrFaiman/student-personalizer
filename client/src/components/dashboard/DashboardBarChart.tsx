@@ -59,14 +59,24 @@ export function DashboardBarChart({
                             </>
                         )}
                     </div>
-                    <div className="h-[30vh]">
+                    <div className="h-[30vh] min-h-[220px] w-full min-w-0">
                         {isLoading ? (
                             <Skeleton className="h-full w-full" />
                         ) : data.length > 0 ? (
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={data} layout="horizontal">
-                                    <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                                    <YAxis domain={yDomain} tick={{ fontSize: 12 }} />
+                            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                                <BarChart
+                                    data={data}
+                                    margin={{ top: 8, right: 8, left: 4, bottom: 48 }}
+                                >
+                                    <XAxis
+                                        dataKey="name"
+                                        tick={{ fontSize: 11 }}
+                                        interval={0}
+                                        angle={-28}
+                                        textAnchor="end"
+                                        height={48}
+                                    />
+                                    <YAxis domain={yDomain} tick={{ fontSize: 12 }} width={40} />
                                     <Tooltip
                                         contentStyle={TOOLTIP_STYLE}
                                         formatter={(value) => [

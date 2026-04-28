@@ -1,9 +1,24 @@
 {
+  "schoolHeading": {
+    "fallbackName": "בית הספר",
+    "bySemel": "בית ספר (סמל {{id}})"
+  },
+  "filterBar": {
+    "title": "סינון נתונים:",
+    "allClasses": "כל הכיתות",
+    "allTeachers": "כל המורים",
+    "allSubjects": "כל המקצועות"
+  },
   "kpi": {
-    "layerAverage": "ממוצע ציונים שכבתי",
+    "totalStudents": "סה\"כ תלמידים",
+    "atRiskStudents": "תלמידים בסיכון",
+    "layerAverage": "ממוצע ציונים",
+    "attendanceIndex": "מדד נוכחות",
+    "attendanceFootnote": "הערכה לפי ממוצע חיסורים",
+    "atRiskFooter": "דרושה התערבות פדגוגית",
+    "gradeBarHint": "מול ציון מלא",
     "avgAbsences": "ממוצע חיסורים לתלמיד",
-    "atRiskStudents": "תלמידים בסיכון (מתחת ל-55)",
-    "totalStudents": "{{count}} תלמידים בסה\"כ"
+    "totalStudentsCount": "{{count}} תלמידים בסה\"כ"
   },
   "charts": {
     "gradeComparisonTitle": "השוואת ממוצע ציונים לפי כיתות",
@@ -13,10 +28,47 @@
     "studentsByClassDesc": "כמות תלמידים בכל כיתה",
     "students": "תלמידים"
   },
+  "distribution": {
+    "title": "התפלגות ציונים לפי מקצוע",
+    "subtitle": "מספר תלמידים בכל טווח ציון",
+    "legendA": "פיזור",
+    "legendB": "לפי טווחים",
+    "noData": "אין נתוני התפלגות למקצוע שנבחר",
+    "subjectNote": "מקצוע: {{name}}"
+  },
+  "alerts": {
+    "title": "התראות דחופות",
+    "failingLine": "ממוצע נמוך — {{subject}}",
+    "secondaryClass": "{{className}} · {{count}} מקצועות",
+    "celebrationTitle": "הישג יוצא דופן",
+    "celebrationBody": "ממוצע שכבתי גבוה במיוחד"
+  },
+  "performance": {
+    "title": "פילוח ביצועים לפי תחומים",
+    "fullReport": "הפקת דוח מלא",
+    "academic": "אקדמי",
+    "behavioral": "התנהגותי",
+    "social": "חברתי",
+    "emotional": "רגשי",
+    "metricAcademic": "לפי ממוצע",
+    "metricBehavior": "לפי חיסורים",
+    "soon": "בקרוב"
+  },
   "urgentStudents": {
-    "title": "תלמידים בטיפול דחוף",
+    "title": "תלמידים בטיפול אישי",
     "viewAll": "צפה בכל התלמידים",
-    "noAtRisk": "אין תלמידים בסיכון"
+    "noAtRisk": "אין תלמידים בסיכון",
+    "searchPlaceholder": "חיפוש לפי שם...",
+    "loadMore": "טען תלמידים נוספים...",
+    "lastAction": "מעקב אחרון",
+    "lastActionPlaceholder": "—"
+  },
+  "timeline": {
+    "title": "יומן אירועים פדגוגי",
+    "item1Title": "תצוגת נתונים מסוננת",
+    "item1Body": "הנתונים במסך משקפים את הסינון הנוכחי (שנה, תקופה, שכבה וכיתה). לעדכון מלא יש לייבא קבצים מטעינת הנתונים.",
+    "item2Title": "תלמידים בסיכון",
+    "item2Body": "הטבלה מציגה תלמידים בטיפול מוגבר לפי הגדרות המערכת. ניתן לעבור לכרטיס תלמיד לפרטים מלאים."
   },
   "emptyState": {
     "title": "ברוכים הבאים למערכת",
