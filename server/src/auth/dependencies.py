@@ -26,6 +26,7 @@ from ..database import get_session
 from ..utils.clock import utc_now
 from .current_user import CurrentUser
 from .models import Permission, RolePermission, User, UserRole, UserRoleLink, UserSchoolMembership, UserSession
+from .schools import resolve_mashov_school_name
 from .tokens import decode_token
 
 _bearer = HTTPBearer(auto_error=False)
@@ -124,6 +125,7 @@ def get_current_user(
             "/api/auth/mfa/setup",
             "/api/auth/mfa/verify",
             "/api/auth/mfa/disable",
+            "/api/auth/email/verify/resend",
         }
         if path not in allowed_paths:
             log_event(
@@ -149,15 +151,22 @@ def get_current_user(
     else:
         raise HTTPException(status_code=401, detail="Invalid school_id claim in token")
 
-    school_name = user.school_name
-    if school_id is not None and school_id != user.school_id:
+    # Active scope name: user row, membership row for that semel, then Mashov list (e.g. global admin
+    # "view as" with no membership row, or legacy rows missing school_name).
+    school_name: str | None = None
+    if school_id is not None:
         membership = session.exec(
             select(UserSchoolMembership).where(
                 UserSchoolMembership.user_id == user.id,
                 UserSchoolMembership.school_id == school_id,
             )
         ).first()
-        school_name = membership.school_name if membership else None
+        if school_id == user.school_id:
+            school_name = user.school_name or (membership.school_name if membership else None)
+        else:
+            school_name = membership.school_name if membership else None
+        if not school_name:
+            school_name = resolve_mashov_school_name(school_id)
 
     return CurrentUser(
         user_id=user.id,
@@ -166,6 +175,7 @@ def get_current_user(
         role=user.role,
         is_active=user.is_active,
         must_change_password=user.must_change_password,
+        email_verified=user.email_verified is not False,
         mfa_enabled=user.mfa_enabled,
         mfa_verified=bool(payload.get("mfa_verified", False)),
         identity_provider=user.identity_provider,

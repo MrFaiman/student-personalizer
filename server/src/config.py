@@ -45,6 +45,13 @@ class Settings(BaseSettings):
     # HMAC pepper for student_tz search hashes (separate from encryption key)
     hash_pepper: str = ""
 
+    # Transactional email (Resend)
+    resend_api_key: str = ""
+    email_from: str = ""
+    # Base URL for links in emails (SPA). Defaults to origin_url when empty.
+    public_app_url: str = ""
+    email_send_disabled: bool = False
+
     # Uploads
     upload_dir: str = "uploads"
     max_upload_size_mb: int = 50

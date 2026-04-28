@@ -109,6 +109,22 @@ class User(SQLModel, table=True):
     school_id: int | None = Field(default=None, index=True)  # Mashov semel
     school_name: str | None = Field(default=None)
 
+    # Email verification (local users from admin create + first-run setup start unverified; invites/SSO are verified).
+    # Existing PostgreSQL DBs: add columns manually if create_all did not (no Alembic), e.g.:
+    #   ALTER TABLE "user" ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT true;
+    #   ALTER TABLE "user" ADD COLUMN IF NOT EXISTS email_verification_token_hash VARCHAR;
+    #   ALTER TABLE "user" ADD COLUMN IF NOT EXISTS email_verification_expires_at TIMESTAMP;
+    email_verified: bool = Field(default=True)
+    email_verification_token_hash: str | None = Field(default=None)
+    email_verification_expires_at: datetime | None = Field(default=None)
+
+    # Password reset (self-service for local users).
+    # Existing PostgreSQL DBs: add columns manually if create_all did not (no Alembic), e.g.:
+    #   ALTER TABLE "user" ADD COLUMN IF NOT EXISTS password_reset_token_hash VARCHAR;
+    #   ALTER TABLE "user" ADD COLUMN IF NOT EXISTS password_reset_expires_at TIMESTAMP;
+    password_reset_token_hash: str | None = Field(default=None)
+    password_reset_expires_at: datetime | None = Field(default=None)
+
     # Relationships
     sessions: list["UserSession"] = Relationship(back_populates="user")
     password_history: list["PasswordHistory"] = Relationship(back_populates="user")
@@ -128,6 +144,23 @@ class UserSchoolMembership(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utc_now)
 
     user: User | None = Relationship(back_populates="memberships")
+
+
+class UserInvitation(SQLModel, table=True):
+    """Pending email invitation until the recipient completes signup."""
+
+    __tablename__ = "user_invitation"
+
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    email: str = Field(index=True)
+    token_hash: str = Field(index=True, unique=True)
+    expires_at: datetime
+    role: UserRole = Field(default=UserRole.teacher)
+    school_id: int | None = Field(default=None, index=True)
+    school_name: str | None = None
+    invited_by_user_id: UUID = Field(foreign_key="user.id", index=True)
+    created_at: datetime = Field(default_factory=utc_now)
+    consumed_at: datetime | None = Field(default=None)
 
 
 class UserSession(SQLModel, table=True):

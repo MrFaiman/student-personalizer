@@ -29,6 +29,7 @@ from .password import (
     validate_password_policy,
     verify_password,
 )
+from .password_reset_service import find_user_by_password_reset_token
 from .permissions import ALL_PERMISSION_KEYS, PermissionKey
 from .schemas import ChangePasswordRequest, CreateUserRequest, LoginRequest, MfaChallengeResponse, TokenResponse
 from .tokens import create_access_token, create_mfa_token, create_refresh_token, decode_refresh_token
@@ -43,7 +44,7 @@ class AuthService:
     def __init__(self, session: Session):
         self.session = session
 
-    def create_user(self, req: CreateUserRequest) -> User:
+    def create_user(self, req: CreateUserRequest, *, email_verified: bool = True) -> User:
         existing = self.session.exec(select(User).where(User.email == req.email)).first()
         if existing:
             raise HTTPException(status_code=409, detail="Email already registered")
@@ -60,6 +61,7 @@ class AuthService:
             must_change_password=req.must_change_password,
             school_id=req.school_id,
             school_name=req.school_name,
+            email_verified=email_verified,
         )
         self.session.add(user)
         self.session.flush()
@@ -279,6 +281,56 @@ class AuthService:
             user_email=target_user.email,
             success=True,
             detail={"must_change_password": must_change},
+        )
+
+    def reset_password_with_token(self, raw_token: str, new_password: str) -> None:
+        user = find_user_by_password_reset_token(self.session, raw_token)
+        if not user:
+            raise HTTPException(status_code=400, detail="Invalid or expired password reset token")
+        if not user.is_active:
+            raise HTTPException(status_code=403, detail="Account is disabled")
+        if user.identity_provider != "local":
+            raise HTTPException(status_code=400, detail="Password reset is only supported for local accounts")
+
+        errors = validate_password_policy(new_password)
+        if errors:
+            raise HTTPException(status_code=422, detail={"password_errors": errors})
+
+        history = self.session.exec(
+            select(PasswordHistory)
+            .where(PasswordHistory.user_id == user.id)
+            .order_by(PasswordHistory.created_at.desc())  # type: ignore[arg-type]
+            .limit(PASSWORD_HISTORY_DEPTH)
+        ).all()
+        if password_in_history(new_password, [h.hashed_password for h in history]):
+            raise HTTPException(status_code=422, detail={"password_errors": ["password_reuse_not_allowed"]})
+
+        new_hash = hash_password(new_password)
+        user.hashed_password = new_hash
+        user.must_change_password = False
+        user.failed_login_attempts = 0
+        user.locked_until = None
+        user.password_reset_token_hash = None
+        user.password_reset_expires_at = None
+        user.updated_at = utc_now()
+        self.session.add(user)
+
+        self.session.add(PasswordHistory(user_id=user.id, hashed_password=new_hash))
+
+        sessions = self.session.exec(
+            select(UserSession).where(UserSession.user_id == user.id, UserSession.is_revoked == False)  # noqa: E712
+        ).all()
+        for s in sessions:
+            s.is_revoked = True
+            self.session.add(s)
+
+        self.session.commit()
+        log_event(
+            self.session,
+            action="password_reset_confirm",
+            user_id=user.id,
+            user_email=user.email,
+            success=True,
         )
 
     def ensure_rbac_seed(self) -> None:

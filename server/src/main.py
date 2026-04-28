@@ -24,9 +24,10 @@ async def lifespan(app: FastAPI):
     setup_logging()
     init_db()
 
+    from sqlmodel import select
+
     from .auth.models import User
     from .auth.service import AuthService
-    from sqlmodel import select
     with next(get_session()) as session:
         has_users = session.exec(select(User)).first() is not None
         app.state.setup_required = not has_users

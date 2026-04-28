@@ -41,6 +41,7 @@ class CurrentUser:
     role: UserRole
     is_active: bool
     must_change_password: bool
+    email_verified: bool
     mfa_enabled: bool
     mfa_verified: bool
     identity_provider: str

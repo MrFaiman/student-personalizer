@@ -29,6 +29,7 @@ _ADMIN_USER = CurrentUser(
     role=UserRole.system_admin,
     is_active=True,
     must_change_password=False,
+    email_verified=True,
     mfa_enabled=False,
     mfa_verified=False,
     identity_provider="local",

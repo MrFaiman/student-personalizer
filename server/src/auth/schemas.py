@@ -78,6 +78,7 @@ class UserResponse(BaseModel):
     role: UserRole
     is_active: bool
     must_change_password: bool
+    email_verified: bool = True
     mfa_enabled: bool = False
     mfa_verified: bool = False          # was MFA completed in this session?
     identity_provider: str = "local"    # "local" | "oidc" | ...
@@ -132,3 +133,51 @@ class SetupRequest(BaseModel):
 
 class SetupStatusResponse(BaseModel):
     setup_required: bool
+
+
+class CreateInvitationRequest(BaseModel):
+    email: str
+    role: UserRole = UserRole.teacher
+    school_id: int | None = None
+
+
+class InvitationCreatedResponse(BaseModel):
+    id: UUID
+    email: str
+
+
+class InvitationValidateRequest(BaseModel):
+    token: str
+
+
+class InvitationValidateResponse(BaseModel):
+    valid: bool
+    role: UserRole | None = None
+    school_id: int | None = None
+    email_hint: str | None = None
+
+
+class AcceptInvitationRequest(BaseModel):
+    token: str
+    display_name: str
+    password: str
+
+
+class EmailVerifyConfirmRequest(BaseModel):
+    token: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+
+class PasswordResetConfirmRequest(BaseModel):
+    token: str
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, v: str) -> str:
+        if len(v) < PASSWORD_MIN_LENGTH:
+            raise ValueError(f"Password must be at least {PASSWORD_MIN_LENGTH} characters")
+        return v

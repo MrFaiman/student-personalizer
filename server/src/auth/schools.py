@@ -1,9 +1,12 @@
+import logging
 from dataclasses import dataclass
 from datetime import timedelta
 
 import httpx
 
 from ..utils.clock import utc_now
+
+logger = logging.getLogger(__name__)
 
 SCHOOLS_API_URL = "https://web.mashov.info/api/schools"
 SCHOOLS_CACHE_TTL = timedelta(hours=6)
@@ -77,3 +80,38 @@ def filter_schools_by_query(schools: list[SchoolOption], q: str | None, limit: i
 async def search_schools(q: str | None, limit: int) -> list[SchoolOption]:
     all_schools = await fetch_schools()
     return filter_schools_by_query(all_schools, q, limit)
+
+
+def _refresh_schools_cache_sync() -> None:
+    """Populate in-memory Mashov schools list (blocking). Used when async fetch has not run yet."""
+    global _schools_cache, _schools_cache_at
+    try:
+        with httpx.Client(timeout=15) as client:
+            response = client.get(SCHOOLS_API_URL)
+            response.raise_for_status()
+            data = response.json()
+        if not isinstance(data, list):
+            logger.warning("mashov_schools_sync_invalid_shape")
+            return
+        _schools_cache = _normalize_schools(data)
+        _schools_cache_at = utc_now()
+    except Exception:
+        logger.warning("mashov_schools_sync_fetch_failed", exc_info=True)
+
+
+def resolve_mashov_school_name(school_id: int) -> str | None:
+    """Map Mashov semel to display name for sync code paths (e.g. JWT → CurrentUser).
+
+    Uses the same TTL cache as fetch_schools; loads via sync HTTP if cache is cold or stale.
+    """
+    global _schools_cache, _schools_cache_at
+    stale = (
+        _schools_cache is None
+        or _schools_cache_at is None
+        or utc_now() - _schools_cache_at >= SCHOOLS_CACHE_TTL
+    )
+    if stale:
+        _refresh_schools_cache_sync()
+    if _schools_cache is None:
+        return None
+    return find_school_name(_schools_cache, school_id)

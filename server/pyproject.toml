@@ -28,6 +28,7 @@ dependencies = [
     "pyotp>=2.9.0",
     "qrcode[pil]>=8.0",
     "authlib>=1.5.0",
+    "resend>=2.27.0",
 ]
 
 [dependency-groups]

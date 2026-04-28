@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError
@@ -12,20 +12,32 @@ from ..database import get_session
 from ..dependencies import require_write_access
 from ..middleware.rate_limit import rate_limit
 from .current_user import CurrentUser
-from .dependencies import get_current_user, get_db_user, require_admin
+from .dependencies import get_current_user, get_db_user, require_admin, require_system_admin
+from .email_verification_service import confirm_verification, issue_verification_token
+from .invitation_service import consume_invitation, create_invitation, get_valid_invitation
+from .mail_tasks import send_invite_email_task, send_password_reset_email_task, send_verification_email_task
 from .mfa import check_mfa_code, disable_mfa, setup_mfa, verify_mfa_setup
-from .models import User, UserRole
+from .models import User, UserInvitation, UserRole
+from .password_reset_service import issue_password_reset_token
 from .refresh_cookie import access_token_json_response, attach_refresh_cookie, clear_refresh_cookie
 from .schemas import (
+    AcceptInvitationRequest,
     AdminResetPasswordRequest,
     ChangePasswordRequest,
+    CreateInvitationRequest,
     CreateUserRequest,
+    EmailVerifyConfirmRequest,
+    ForgotPasswordRequest,
+    InvitationCreatedResponse,
+    InvitationValidateRequest,
+    InvitationValidateResponse,
     LoginRequest,
     MfaBackupCodesResponse,
     MfaChallengeResponse,
     MfaLoginRequest,
     MfaSetupResponse,
     MfaVerifyRequest,
+    PasswordResetConfirmRequest,
     RefreshRequest,
     SchoolOptionResponse,
     SelectSchoolRequest,
@@ -43,6 +55,15 @@ from .tokens import create_access_token, create_refresh_token, decode_mfa_token,
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+
+def _email_hint(email: str) -> str:
+    if "@" not in email:
+        return "***"
+    local, _, domain = email.partition("@")
+    if len(local) <= 1:
+        return f"*@{domain}"
+    return f"{local[0]}***@{domain}"
 _bearer = HTTPBearer(auto_error=False)
 
 
@@ -55,7 +76,12 @@ async def setup_status(session: Session = Depends(get_session)):
 
 @router.post("/setup", response_model=UserResponse, status_code=201)
 @rate_limit("5/minute")
-async def setup(request: Request, body: SetupRequest, session: Session = Depends(get_session)):
+async def setup(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    body: SetupRequest,
+    session: Session = Depends(get_session),
+):
     """Create the first super_admin account. Only works when no users exist."""
     existing = session.exec(select(User)).first()
     if existing:
@@ -68,10 +94,14 @@ async def setup(request: Request, body: SetupRequest, session: Session = Depends
             password=body.password,
             role=UserRole.super_admin,
             must_change_password=False,
-        )
+        ),
+        email_verified=False,
     )
     # Backfill RBAC link for the new user
     AuthService(session).ensure_rbac_seed()
+    raw = issue_verification_token(session, user)
+    background_tasks.add_task(send_verification_email_task, str(user.id), raw)
+    log_event(session, action="email_verification_sent", user_id=user.id, user_email=user.email, success=True)
     # Mark setup complete in app state
     request.app.state.setup_required = False
     log_event(session, action="setup_complete", user_id=user.id, user_email=user.email, success=True)
@@ -88,6 +118,41 @@ async def login(request: Request, body: LoginRequest, session: Session = Depends
     resp = access_token_json_response(result.access_token)
     attach_refresh_cookie(resp, result.refresh_token)
     return resp
+
+
+@router.post("/password/forgot")
+@rate_limit("5/hour")
+async def password_forgot(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    body: ForgotPasswordRequest,
+    session: Session = Depends(get_session),
+):
+    # Always return ok to avoid email enumeration.
+    email = (body.email or "").lower().strip()
+    if email:
+        user = session.exec(select(User).where(User.email == email)).first()
+        if user and user.is_active and user.identity_provider == "local":
+            raw = issue_password_reset_token(session, user)
+            background_tasks.add_task(send_password_reset_email_task, str(user.id), raw)
+            log_event(session, action="password_reset_email_sent", user_id=user.id, user_email=user.email, success=True)
+        else:
+            log_event(session, action="password_reset_email_skipped", success=True, detail={"reason": "no_matching_local_user"})
+    else:
+        log_event(session, action="password_reset_email_skipped", success=True, detail={"reason": "empty_email"})
+    return {"ok": True}
+
+
+@router.post("/password/reset/confirm")
+@rate_limit("30/minute")
+async def password_reset_confirm(
+    request: Request,
+    body: PasswordResetConfirmRequest,
+    session: Session = Depends(get_session),
+):
+    AuthService(session).reset_password_with_token(body.token, body.new_password)
+    log_event(session, action="password_reset_succeeded", success=True)
+    return {"ok": True}
 
 
 @router.post("/logout")
@@ -133,6 +198,7 @@ async def me(current_user: CurrentUser = Depends(get_current_user)):
         role=current_user.role,
         is_active=current_user.is_active,
         must_change_password=current_user.must_change_password,
+        email_verified=current_user.email_verified,
         mfa_enabled=current_user.mfa_enabled,
         mfa_verified=current_user.mfa_verified,
         identity_provider=current_user.identity_provider,
@@ -308,11 +374,16 @@ async def list_users(
 
 @router.post("/users", response_model=UserResponse, status_code=201)
 async def create_user(
+    background_tasks: BackgroundTasks,
     body: CreateUserRequest,
     _admin: CurrentUser = Depends(require_admin),
     session: Session = Depends(get_session),
     _write: None = Depends(require_write_access),
 ):
+    if body.role == UserRole.super_admin:
+        raise HTTPException(status_code=403, detail="Cannot create super_admin via API")
+    if body.role == UserRole.system_admin and _admin.role != UserRole.super_admin:
+        raise HTTPException(status_code=403, detail="Only super_admin may create system_admin")
     # School admins may only create users within their selected school.
     if _admin.role.value == "school_admin":
         if _admin.school_id is None:
@@ -330,15 +401,25 @@ async def create_user(
         body.school_name = school_name
     else:
         body.school_name = None
-    user = AuthService(session).create_user(body)
+    user = AuthService(session).create_user(body, email_verified=False)
+    AuthService(session).ensure_rbac_seed()
+    raw = issue_verification_token(session, user)
+    background_tasks.add_task(send_verification_email_task, str(user.id), raw)
     log_event(
         session,
         action="user_create",
         user_id=_admin.user_id,
         user_email=_admin.email,
         success=True,
-        detail={"created_user_id": str(user.id), "created_email": user.email, "created_role": user.role.value, "school_id": user.school_id},
+        detail={
+            "created_user_id": str(user.id),
+            "created_email": user.email,
+            "created_role": user.role.value,
+            "school_id": user.school_id,
+            "email_verified": False,
+        },
     )
+    log_event(session, action="email_verification_sent", user_id=user.id, user_email=user.email, success=True)
     return user
 
 
@@ -471,6 +552,136 @@ async def admin_reset_mfa(
         detail={"target_user_id": str(user.id), "target_email": user.email},
     )
     return {"ok": True}
+
+
+# Invitations + email verification
+
+@router.post("/invitations", response_model=InvitationCreatedResponse, status_code=201)
+@rate_limit("30/minute")
+async def post_invitation(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    body: CreateInvitationRequest,
+    _admin: CurrentUser = Depends(require_system_admin),
+    session: Session = Depends(get_session),
+    _write: None = Depends(require_write_access),
+):
+    school_name: str | None = None
+    if body.school_id is not None:
+        schools = await fetch_schools()
+        school_name = find_school_name(schools, body.school_id)
+        if school_name is None:
+            raise HTTPException(status_code=422, detail="Invalid school_id")
+    inviter = session.get(User, _admin.user_id)
+    if not inviter:
+        raise HTTPException(status_code=401, detail="User not found")
+    inv, raw = create_invitation(
+        session,
+        email=body.email,
+        role=body.role,
+        school_id=body.school_id,
+        school_name=school_name,
+        invited_by=inviter,
+    )
+    background_tasks.add_task(send_invite_email_task, str(inv.id), raw)
+    log_event(
+        session,
+        action="invitation_created",
+        user_id=_admin.user_id,
+        user_email=_admin.email,
+        success=True,
+        detail={"invitation_id": str(inv.id), "invited_email": inv.email, "role": inv.role.value},
+    )
+    return InvitationCreatedResponse(id=inv.id, email=inv.email)
+
+
+@router.post("/invitations/validate", response_model=InvitationValidateResponse)
+@rate_limit("60/minute")
+async def validate_invitation(
+    request: Request,
+    body: InvitationValidateRequest,
+    session: Session = Depends(get_session),
+):
+    inv = get_valid_invitation(session, body.token)
+    if not inv:
+        log_event(session, action="invitation_validate", success=False, detail={"reason": "invalid or expired"})
+        return InvitationValidateResponse(valid=False)
+    log_event(session, action="invitation_validate", success=True, detail={"invitation_id": str(inv.id)})
+    return InvitationValidateResponse(
+        valid=True,
+        role=inv.role,
+        school_id=inv.school_id,
+        email_hint=_email_hint(inv.email),
+    )
+
+
+@router.post("/invitations/accept", response_model=UserResponse, status_code=201)
+@rate_limit("10/minute")
+async def accept_invitation(request: Request, body: AcceptInvitationRequest, session: Session = Depends(get_session)):
+    inv = get_valid_invitation(session, body.token)
+    if not inv:
+        log_event(session, action="invitation_accept", success=False, detail={"reason": "invalid or expired"})
+        raise HTTPException(status_code=400, detail="Invalid or expired invitation")
+    inv_id = inv.id
+    req = CreateUserRequest(
+        email=inv.email,
+        display_name=body.display_name,
+        password=body.password,
+        role=inv.role,
+        must_change_password=False,
+        school_id=inv.school_id,
+        school_name=inv.school_name,
+    )
+    user = AuthService(session).create_user(req, email_verified=True)
+    inv_row = session.get(UserInvitation, inv_id)
+    if inv_row:
+        consume_invitation(session, inv_row)
+    AuthService(session).ensure_rbac_seed()
+    log_event(
+        session,
+        action="invitation_accept",
+        user_id=user.id,
+        user_email=user.email,
+        success=True,
+        ip_address=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+        detail={"invitation_role": inv.role.value},
+    )
+    return user
+
+
+@router.post("/email/verify/resend")
+@rate_limit("5/hour")
+async def email_verify_resend(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db_user: User = Depends(get_db_user),
+    session: Session = Depends(get_session),
+):
+    if db_user.email_verified:
+        return {"ok": True, "skipped": True}
+    if db_user.identity_provider != "local":
+        return {"ok": True, "skipped": True}
+    raw = issue_verification_token(session, db_user)
+    background_tasks.add_task(send_verification_email_task, str(db_user.id), raw)
+    log_event(session, action="email_verification_sent", user_id=db_user.id, user_email=db_user.email, success=True)
+    return {"ok": True}
+
+
+@router.post("/email/verify/confirm")
+@rate_limit("30/minute")
+async def email_verify_confirm(
+    request: Request,
+    body: EmailVerifyConfirmRequest,
+    session: Session = Depends(get_session),
+):
+    try:
+        user = confirm_verification(session, body.token)
+    except HTTPException:
+        log_event(session, action="email_verification_failed", success=False)
+        raise
+    log_event(session, action="email_verification_succeeded", user_id=user.id, user_email=user.email, success=True)
+    return {"ok": True, "email": user.email}
 
 
 # MFA endpoints (MoE section 4.2)

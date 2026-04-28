@@ -163,6 +163,7 @@ def provision_sso_user(session: Session, userinfo: dict) -> User:
         hashed_password=hash_password(f"sso-{email}-no-password-{utc_now().isoformat()}"),
         role=UserRole.teacher,
         must_change_password=False,
+        email_verified=True,
         identity_provider="oidc",
         external_subject_id=external_subject or None,
     )
