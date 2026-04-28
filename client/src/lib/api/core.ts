@@ -31,8 +31,10 @@ export async function fetchApi<T>(
     credentials: "include",
   });
 
-  // On 401 try a single token refresh
-  if (response.status === 401 && accessToken) {
+  // On 401 try a single token refresh. Access token is not persisted (only user is); after a full
+  // reload the in-memory token is often null while the httpOnly refresh cookie is still valid—so we
+  // must refresh on any 401, not only when a Bearer token was sent on the first attempt.
+  if (response.status === 401) {
     if (!_refreshPromise) {
       _refreshPromise = refresh().finally(() => {
         _refreshPromise = null;
@@ -41,6 +43,11 @@ export async function fetchApi<T>(
     const ok = await _refreshPromise;
     if (ok) {
       const newToken = useAuthStore.getState().accessToken;
+      if (!newToken) {
+        useAuthStore.getState().logout();
+        window.location.href = "/login";
+        throw new ApiError(401, "Session expired", {});
+      }
       const retryHeaders = { ...headers, Authorization: `Bearer ${newToken}` };
       const retry = await fetch(`${API_BASE_URL}${endpoint}`, {
         ...options,
@@ -95,6 +102,54 @@ export async function fetchApi<T>(
   }
 
   return data as T;
+}
+
+/**
+ * POST multipart/form-data with the same auth + refresh behavior as fetchApi.
+ * Do not set Content-Type (browser sets the boundary). `buildFormData` is called again on 401 retry.
+ */
+export async function fetchApiFormData(
+  endpoint: string,
+  buildFormData: () => FormData,
+): Promise<Response> {
+  const { accessToken, refresh } = useAuthStore.getState();
+
+  const attempt = (token: string | null) => {
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return fetch(`${API_BASE_URL}${endpoint}`, {
+      method: "POST",
+      body: buildFormData(),
+      headers,
+      credentials: "include",
+    });
+  };
+
+  let response = await attempt(accessToken);
+
+  if (response.status === 401) {
+    if (!_refreshPromise) {
+      _refreshPromise = refresh().finally(() => {
+        _refreshPromise = null;
+      });
+    }
+    const ok = await _refreshPromise;
+    if (ok) {
+      const newToken = useAuthStore.getState().accessToken;
+      if (!newToken) {
+        useAuthStore.getState().logout();
+        window.location.href = "/login";
+        throw new ApiError(401, "Session expired", {});
+      }
+      response = await attempt(newToken);
+    } else {
+      useAuthStore.getState().logout();
+      window.location.href = "/login";
+      throw new ApiError(401, "Session expired", {});
+    }
+  }
+
+  return response;
 }
 
 // Query params helper

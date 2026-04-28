@@ -33,8 +33,14 @@ function RootComponent() {
 
   // Check first-run setup status before anything else
   useEffect(() => {
-    if (currentPath === "/setup") {
-      setSetupChecked(true);
+    if (
+      currentPath === "/setup" ||
+      currentPath === "/invite" ||
+      currentPath === "/verify-email" ||
+      currentPath === "/forgot-password" ||
+      currentPath === "/reset-password"
+    ) {
+      queueMicrotask(() => setSetupChecked(true));
       return;
     }
     void authApi.setupStatus().then(({ setup_required }) => {
@@ -85,7 +91,14 @@ function RootComponent() {
     })();
   }, [navigate]);
 
-  const onPublicRoute = currentPath === "/login" || currentPath === "/enroll/mfa" || currentPath === "/setup";
+  const onPublicRoute =
+    currentPath === "/login" ||
+    currentPath === "/enroll/mfa" ||
+    currentPath === "/setup" ||
+    currentPath === "/invite" ||
+    currentPath === "/verify-email" ||
+    currentPath === "/forgot-password" ||
+    currentPath === "/reset-password";
   const sessionReady = !!accessToken && !!user;
 
   useEffect(() => {

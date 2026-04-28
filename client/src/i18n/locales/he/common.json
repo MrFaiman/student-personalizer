@@ -1,5 +1,11 @@
 {
   "appName": "מבט על שכבתי",
+  "header": {
+    "greeting": "שלום, {{name}}",
+    "searchPlaceholder": "חיפוש כיתה, מורה או קורס…",
+    "openMenuAria": "פתיחת תפריט ניווט",
+    "accountMenuAria": "תפריט חשבון ובחירת מוסד"
+  },
   "appTagline": "דשבורד פדגוגי",
   "nav": {
     "dashboard": "לוח בקרה",
@@ -12,7 +18,8 @@
     "predictions": "תחזיות ML",
     "openDay": "יום פתוח",
     "admin": "ניהול",
-    "userManagement": "ניהול משתמשים"
+    "userManagement": "ניהול משתמשים",
+    "help": "עזרה"
   },
   "filters": {
     "title": "סינונים",
@@ -117,6 +124,7 @@
     "title": "הגדרה ראשונית",
     "subtitle": "יצירת חשבון מנהל ראשי למערכת",
     "superAdminNote": "חשבון זה יקבל הרשאות מלאות (Super Admin)",
+    "verifyEmailNote": "לאחר יצירת החשבון יישלח מייל אימות לכתובת שהזנת. יש ללחוץ על הקישור במייל לפני ביצוע שינויים במערכת (ניתן להתחבר מיד ולהשלים MFA).",
     "displayName": "שם מלא",
     "displayNamePlaceholder": "הזן שם מלא",
     "passwordMismatch": "הסיסמאות אינן תואמות",
@@ -147,6 +155,7 @@
       "system_admin": "מנהל מערכת",
       "school_admin": "מנהל בית ספר",
       "teacher": "מורה",
+      "read_only": "צופה",
       "viewer": "צופה"
     },
     "mfaRequired": "נדרש אימות דו-שלבי",
@@ -158,10 +167,20 @@
     "mfaError": "קוד אימות שגוי",
     "mfaBackToLogin": "חזרה לכניסה",
     "ssoSignIn": "כניסה עם SSO",
-    "orDivider": "או"
+    "orDivider": "או",
+    "forgotPassword": "שכחת סיסמה?"
   },
   "adminUsers": {
+    "pageTitle": "ניהול משתמשי מערכת",
+    "pageSubtitle": "צפייה, עריכה והוספה של משתמשים בעלי גישה לפורטל",
     "subtitle": "ניהול משתמשי מערכת והרשאות",
+    "createCta": "הוספת משתמש חדש",
+    "stats": {
+      "total": "סה\"כ משתמשים",
+      "systemAdmins": "מנהלי מערכת",
+      "activeTeachers": "מורים פעילים"
+    },
+    "showingUsers": "הצגת {{start}}–{{end}} מתוך {{total}} משתמשים",
     "searchPlaceholder": "חיפוש לפי שם או אימייל…",
     "create": "יצירת משתמש",
     "createTitle": "יצירת משתמש חדש",
@@ -188,12 +207,64 @@
     "newPassword": "סיסמה חדשה",
     "resetMfa": "איפוס MFA",
     "resetMfaTitle": "איפוס MFA",
-    "resetMfaDescription": "פעולה זו תבטל MFA ותנתק את {{email}} מכל הסשנים. להמשיך?"
+    "resetMfaDescription": "פעולה זו תבטל MFA ותנתק את {{email}} מכל הסשנים. להמשיך?",
+    "inviteCta": "הזמנה במייל",
+    "inviteTitle": "הזמנת משתמש במייל",
+    "inviteDescription": "נשלח קישור הרשמה לכתובת האימייל. לאחר ההרשמה המשתמש יאומת אוטומטית.",
+    "inviteSubmit": "שליחת הזמנה",
+    "inviteSuccess": "ההזמנה נשלחה"
+  },
+  "invite": {
+    "title": "השלמת הרשמה",
+    "subtitle": "הגדר סיסמה ושם תצוגה כדי לסיים את ההצטרפות.",
+    "invalid": "ההזמנה אינה תקפה או שפג תוקפה.",
+    "emailHint": "ההזמנה נשלחה ל-{{hint}}",
+    "displayName": "שם תצוגה",
+    "password": "סיסמה",
+    "submit": "יצירת חשבון והתחברות",
+    "submitting": "יוצר חשבון...",
+    "error": "לא ניתן להשלים את ההרשמה"
+  },
+  "verifyEmail": {
+    "loading": "מאמתים את האימייל...",
+    "missingToken": "חסר קישור אימות.",
+    "success": "האימייל אומת בהצלחה.",
+    "error": "הקישור אינו תקף או שפג תוקפו.",
+    "toLogin": "מעבר לכניסה"
+  },
+  "passwordReset": {
+    "forgotTitle": "שכחת סיסמה",
+    "forgotSubtitle": "הזן את כתובת האימייל שלך. אם קיים חשבון מתאים, יישלח אליך קישור לאיפוס.",
+    "forgotSubmit": "שליחת קישור",
+    "forgotSending": "שולח...",
+    "forgotSuccess": "אם קיים חשבון עבור כתובת זו, נשלח אליך מייל עם קישור לאיפוס הסיסמה.",
+    "forgotError": "לא ניתן לשלוח את הבקשה כעת",
+    "backToLogin": "חזרה לכניסה",
+    "title": "הגדרת סיסמה חדשה",
+    "subtitle": "בחר סיסמה חזקה שטרם השתמשת בה במערכת.",
+    "submit": "עדכון סיסמה",
+    "resetting": "מעדכן סיסמה...",
+    "success": "הסיסמה עודכנה בהצלחה. ניתן להתחבר עם הסיסמה החדשה.",
+    "missingToken": "חסר קישור לאיפוס או שהקישור אינו תקין.",
+    "resetError": "לא ניתן לאפס את הסיסמה. ייתכן שהקישור פג תוקף."
+  },
+  "emailVerification": {
+    "banner": "יש לאמת את כתובת האימייל כדי לבצע שינויים במערכת.",
+    "resend": "שליחת מייל אימות מחדש",
+    "resendSent": "נשלח מייל אימות (אם חסרים הגדרות מייל, פנה למנהל המערכת).",
+    "resendError": "שליחה נכשלה"
   },
   "schools": {
-    "selectSchool": "בחר בית ספר",
-    "selectSchoolPrompt": "הדבק/הקלד מספר סמל מוסד (או העתק מהשורה) לבחירת בית ספר:",
-    "changeSchool": "החלפת מוסד"
+    "selectSchool": "בחר מוסד לימודי",
+    "selectSchoolPrompt": "בחר את בית הספר שאליו ברצונך להיכנס במערכת.",
+    "changeSchool": "החלפת מוסד",
+    "searchLabel": "חיפוש שם בית הספר",
+    "searchPlaceholder": "לדוגמה: גימנסיה הרצליה...",
+    "listLabel": "מוסדות זמינים",
+    "selectedSchoolLabel": "המוסד הנבחר",
+    "schoolId": "סמל",
+    "continue": "המשך ללוח הבקרה",
+    "loggedInAs": "מחובר כ-"
   },
   "security": {
     "mfa": {
@@ -201,6 +272,16 @@
       "subtitle": "הגנה נוספת באמצעות קוד חד-פעמי",
       "enrollTitle": "הפעלת MFA נדרשת",
       "enrollSubtitle": "כדי להמשיך, יש להפעיל אימות דו-שלבי באמצעות אפליקציית אימות.",
+      "enrollOptionalTitle": "הפעלת אימות דו-שלבי",
+      "enrollOptionalSubtitle": "ניתן להפעיל MFA כדי לחזק את אבטחת החשבון. לתפקיד שלך אין חובה להשלים זאת כאן.",
+      "enrollOptionalBanner": "אימות דו-שלבי אינו חובה לתפקיד שלך — ניתן להפעילו מטעמי אבטחה.",
+      "enrollAlreadyTitle": "אימות דו-שלבי כבר פעיל",
+      "enrollAlreadySubtitle": "החשבון מוגן באמצעות MFA. ניתן לחזור ללוח הבקרה.",
+      "backToDashboard": "חזרה ללוח הבקרה",
+      "footerEncryptionTitle": "הצפנה מתקדמת",
+      "footerEncryptionSubtitle": "המידע שלך מוגן בהצפנה בסטנדרט גבוה",
+      "footerPrivacyTitle": "פרטיות מובטחת",
+      "footerPrivacySubtitle": "אנחנו לא מציגים שוב את קודי הגיבוי אחרי היצירה",
       "enabled": "פעיל",
       "disabled": "לא פעיל",
       "enableTitle": "הפעלת MFA",

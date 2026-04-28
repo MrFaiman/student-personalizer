@@ -16,6 +16,7 @@ export const UserSchema = z.object({
   role: UserRoleSchema,
   is_active: z.boolean(),
   must_change_password: z.boolean(),
+  email_verified: z.boolean().default(true),
   mfa_enabled: z.boolean().default(false),
   mfa_verified: z.boolean().default(false),
   identity_provider: z.string().default("local"),
