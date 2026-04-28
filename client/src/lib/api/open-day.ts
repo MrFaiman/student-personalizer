@@ -1,4 +1,4 @@
-import { fetchApi, buildQueryString, API_BASE_URL } from "./core";
+import { fetchApi, fetchApiFormData, buildQueryString } from "./core";
 import { ApiError } from "../api-error";
 import {
     OpenDayUploadResponseSchema,
@@ -9,12 +9,10 @@ import {
 
 export const openDayApi = {
     upload: async (file: File) => {
-        const formData = new FormData();
-        formData.append("file", file);
-
-        const response = await fetch(`${API_BASE_URL}/api/open-day/upload`, {
-            method: "POST",
-            body: formData,
+        const response = await fetchApiFormData("/api/open-day/upload", () => {
+            const formData = new FormData();
+            formData.append("file", file);
+            return formData;
         });
 
         if (!response.ok) {

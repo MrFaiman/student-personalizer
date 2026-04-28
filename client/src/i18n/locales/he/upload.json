@@ -1,6 +1,13 @@
 {
   "title": "טעינת נתונים",
   "subtitle": "העלאת קבצי Excel של ציונים ונוכחות למערכת",
+  "page": {
+    "previewTitle": "תצוגה מקדימה ואימות",
+    "filesBadge": "{{count}} קבצים בתור",
+    "historyTitle": "היסטוריית ייבוא קבצים",
+    "exportHistory": "ייצוא דוח היסטוריה",
+    "sortBy": "מיון"
+  },
   "fileType": {
     "label": "סוג קובץ",
     "placeholder": "זיהוי אוטומטי",
@@ -19,6 +26,9 @@
   },
   "dropzone": {
     "dragHere": "גרור קבצי Excel או CSV לכאן",
+    "dragTitle": "גררו לכאן את הקובץ",
+    "formatsHint": "תומך בפורמטים XLSX, XLS ו-CSV (עד 50MB)",
+    "pickFromComputer": "בחירת קובץ מהמחשב",
     "orClick": "או לחץ לבחירת קבצים",
     "button": "בחר קבצים",
     "uploading": "מעלה קובץ...",
@@ -28,6 +38,8 @@
     "title": "תור העלאה",
     "empty": "אין קבצים בתור",
     "uploadReady": "העלה {{count}} קבצים מוכנים",
+    "confirmImport": "אישור טעינת הנתונים",
+    "cancelStaging": "ביטול",
     "clearAll": "נקה הכל"
   },
   "bulk": {
@@ -73,6 +85,8 @@
   },
   "history": {
     "title": "היסטוריית טעינות",
+    "completed": "הושלם בהצלחה",
+    "failedStatus": "נכשל",
     "file": "קובץ",
     "type": "סוג",
     "period": "תקופה",

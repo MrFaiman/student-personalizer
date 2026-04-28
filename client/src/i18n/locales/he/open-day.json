@@ -2,10 +2,13 @@
   "title": "רשימות יום פתוח",
   "subtitle": "העלאה וצפייה ברשימות תלמידים המתעניינים בבית הספר",
   "upload": {
-    "dragHere": "גרור קובץ לכאן",
-    "orClick": "או לחץ לבחירת קובץ",
-    "button": "בחר קובץ",
     "uploadingProgress": "מעלה... ({{current}} מתוך {{total}})"
+  },
+  "dropzone": {
+    "dragTitle": "גררו לכאן את קובץ יום הפתוח",
+    "formatsHint": "תומך בפורמטים XLSX, XLS ו-CSV (עד 50MB)",
+    "pickFromComputer": "בחירת קובץ מהמחשב",
+    "uploading": "מעלה..."
   },
   "success": {
     "title": "הועלה בהצלחה",

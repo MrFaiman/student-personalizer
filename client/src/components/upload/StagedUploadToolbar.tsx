@@ -15,33 +15,19 @@ import type { FileTypeValue, StagedFile } from "@/lib/upload-detect";
 
 interface StagedUploadToolbarProps {
   files: StagedFile[];
-  onUpload: () => void;
-  onClearAll: () => void;
   onBulkApply: (patch: {
     overrideFileType?: FileTypeValue | "__auto__";
     overridePeriod?: string;
     overrideYear?: string;
   }) => void;
-  isUploading: boolean;
 }
 
-export function StagedUploadToolbar({
-  files,
-  onUpload,
-  onClearAll,
-  onBulkApply,
-  isUploading,
-}: StagedUploadToolbarProps) {
+export function StagedUploadToolbar({ files, onBulkApply }: StagedUploadToolbarProps) {
   const { t } = useTranslation("upload");
-  const [bulkFileType, setBulkFileType] = useState<FileTypeValue | "__auto__">(
-    "__auto__",
-  );
+  const [bulkFileType, setBulkFileType] = useState<FileTypeValue | "__auto__">("__auto__");
   const [bulkPeriod, setBulkPeriod] = useState("");
   const [bulkYear, setBulkYear] = useState("");
 
-  const readyCount = files.filter(
-    (f) => f.validationStatus === "ready" && f.uploadStatus === "pending",
-  ).length;
   const pendingCount = files.filter((f) => f.uploadStatus === "pending").length;
 
   const handleApply = () => {
@@ -53,19 +39,16 @@ export function StagedUploadToolbar({
   };
 
   return (
-    <div className="flex flex-wrap items-end gap-3 p-3 bg-muted/30 rounded-lg border">
-      {/* Bulk selectors */}
-      <div className="flex items-end gap-2 flex-wrap">
+    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/60 bg-card p-4 shadow-sm">
+      <div className="flex flex-wrap items-end gap-3">
         <div>
-          <label className="block text-xs font-medium mb-1">
-            {t("bulk.fileType")}
-          </label>
+          <label className="mb-1 block text-xs font-medium text-muted-foreground">{t("bulk.fileType")}</label>
           <Select
             value={bulkFileType}
             onValueChange={(v) => setBulkFileType(v as typeof bulkFileType)}
             disabled={pendingCount === 0}
           >
-            <SelectTrigger className="h-8 text-xs w-[120px]">
+            <SelectTrigger className="h-9 w-[130px] text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -76,51 +59,27 @@ export function StagedUploadToolbar({
           </Select>
         </div>
         <div>
-          <label className="block text-xs font-medium mb-1">
-            {t("bulk.period")}
-          </label>
-          <Select
-            value={bulkPeriod}
-            onValueChange={setBulkPeriod}
-            disabled={pendingCount === 0}
-          >
-            <SelectTrigger className="h-8 text-xs w-[100px]">
+          <label className="mb-1 block text-xs font-medium text-muted-foreground">{t("bulk.period")}</label>
+          <Select value={bulkPeriod} onValueChange={setBulkPeriod} disabled={pendingCount === 0}>
+            <SelectTrigger className="h-9 w-[110px] text-xs">
               <SelectValue placeholder="-" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="Q1">
-                {t("period.quarter", { number: 1 })}
-              </SelectItem>
-              <SelectItem value="Q2">
-                {t("period.quarter", { number: 2 })}
-              </SelectItem>
-              <SelectItem value="Q3">
-                {t("period.quarter", { number: 3 })}
-              </SelectItem>
-              <SelectItem value="Q4">
-                {t("period.quarter", { number: 4 })}
-              </SelectItem>
+              <SelectItem value="Q1">{t("period.quarter", { number: 1 })}</SelectItem>
+              <SelectItem value="Q2">{t("period.quarter", { number: 2 })}</SelectItem>
+              <SelectItem value="Q3">{t("period.quarter", { number: 3 })}</SelectItem>
+              <SelectItem value="Q4">{t("period.quarter", { number: 4 })}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div>
-          <label className="block text-xs font-medium mb-1">
-            {t("bulk.year")}
-          </label>
-          <Select
-            value={bulkYear}
-            onValueChange={setBulkYear}
-            disabled={pendingCount === 0}
-            dir="rtl"
-          >
-            <SelectTrigger className="h-8 text-xs w-[140px]">
+          <label className="mb-1 block text-xs font-medium text-muted-foreground">{t("bulk.year")}</label>
+          <Select value={bulkYear} onValueChange={setBulkYear} disabled={pendingCount === 0} dir="rtl">
+            <SelectTrigger className="h-9 w-[150px] text-xs">
               <SelectValue placeholder="-" />
             </SelectTrigger>
             <SelectContent>
-              {Array.from(
-                { length: YEAR_SELECT_COUNT },
-                (_, i) => YEAR_SELECT_START + i,
-              ).map((y) => {
+              {Array.from({ length: YEAR_SELECT_COUNT }, (_, i) => YEAR_SELECT_START + i).map((y) => {
                 const yearStr = `${y}-${y + 1}`;
                 return (
                   <SelectItem key={yearStr} value={yearStr}>
@@ -132,36 +91,13 @@ export function StagedUploadToolbar({
           </Select>
         </div>
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
-          className="h-8 text-xs"
+          className="h-9 text-xs font-semibold"
           disabled={pendingCount === 0}
           onClick={handleApply}
         >
           {t("bulk.apply")}
-        </Button>
-      </div>
-
-      <div className="flex-1" />
-
-      {/* Action buttons */}
-      <div className="flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 text-xs text-muted-foreground"
-          onClick={onClearAll}
-          disabled={isUploading}
-        >
-          {t("staging.clearAll")}
-        </Button>
-        <Button
-          size="sm"
-          className="h-8 text-xs"
-          onClick={onUpload}
-          disabled={readyCount === 0 || isUploading}
-        >
-          {t("staging.uploadReady", { count: readyCount })}
         </Button>
       </div>
     </div>

@@ -36,7 +36,6 @@ function OpenDayPage() {
     const queryClient = useQueryClient();
     const defaultPageSize = useConfigStore((s) => s.defaultPageSize);
 
-    const [dragActive, setDragActive] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [uploadResult, setUploadResult] = useState<{ response?: OpenDayUploadResponse; error?: string } | null>(null);
 
@@ -115,29 +114,10 @@ function OpenDayPage() {
         [queryClient]
     );
 
-    const handleDrag = useCallback((e: React.DragEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.type === "dragenter" || e.type === "dragover") setDragActive(true);
-        else if (e.type === "dragleave") setDragActive(false);
-    }, []);
-
-    const handleDrop = useCallback(
-        (e: React.DragEvent) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setDragActive(false);
-            const file = e.dataTransfer.files?.[0];
+    const handleOpenDayFiles = useCallback(
+        (files: File[]) => {
+            const file = files[0];
             if (file) uploadFile(file);
-        },
-        [uploadFile]
-    );
-
-    const handleFileSelect = useCallback(
-        (e: React.ChangeEvent<HTMLInputElement>) => {
-            const file = e.target.files?.[0];
-            if (file) uploadFile(file);
-            e.target.value = "";
         },
         [uploadFile]
     );
@@ -175,12 +155,9 @@ function OpenDayPage() {
                         <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
                     </div>
                     <OpenDayUploadZone
-                        dragActive={dragActive}
-                        handleDrag={handleDrag}
-                        handleDrop={handleDrop}
                         uploading={uploading}
                         uploadResult={uploadResult}
-                        handleFileSelect={handleFileSelect}
+                        onFiles={handleOpenDayFiles}
                     />
                 </div>
             ) : (

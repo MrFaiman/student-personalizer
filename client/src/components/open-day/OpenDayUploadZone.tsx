@@ -1,73 +1,28 @@
 import { useTranslation } from "react-i18next";
-import { Upload, FileSpreadsheet, CheckCircle, XCircle } from "lucide-react";
+import { CheckCircle, XCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
+import { DropZone } from "@/components/upload/DropZone";
 import type { OpenDayUploadResponse } from "@/lib/types";
 
 interface OpenDayUploadZoneProps {
-    dragActive: boolean;
     uploading: boolean;
     uploadResult: { response?: OpenDayUploadResponse; error?: string } | null;
-    handleDrag: (e: React.DragEvent) => void;
-    handleDrop: (e: React.DragEvent) => void;
-    handleFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    onFiles: (files: File[]) => void;
 }
 
-export function OpenDayUploadZone({
-    dragActive,
-    uploading,
-    uploadResult,
-    handleDrag,
-    handleDrop,
-    handleFileSelect,
-}: OpenDayUploadZoneProps) {
+export function OpenDayUploadZone({ uploading, uploadResult, onFiles }: OpenDayUploadZoneProps) {
     const { t } = useTranslation("openDay");
 
     return (
         <div className="w-full max-w-lg space-y-3">
-            <Card
-                className={`border-2 border-dashed transition-colors ${dragActive
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-primary/50"
-                    }`}
-                onDragEnter={handleDrag}
-                onDragLeave={handleDrag}
-                onDragOver={handleDrag}
-                onDrop={handleDrop}
-            >
-                <CardContent className="p-6">
-                    <div className="flex flex-col items-center text-center py-8">
-                        {uploading ? (
-                            <>
-                                <div className="animate-pulse">
-                                    <FileSpreadsheet className="size-12 text-primary mb-3" />
-                                </div>
-                                <p className="text-base font-medium">{t("upload.uploadingProgress", { current: 1, total: 1 })}</p>
-                                <Progress className="w-48 mt-3" value={undefined} />
-                            </>
-                        ) : (
-                            <>
-                                <Upload className="size-12 text-muted-foreground mb-3" />
-                                <p className="text-base font-medium mb-1">{t("upload.dragHere")}</p>
-                                <p className="text-sm text-muted-foreground mb-3">{t("upload.orClick")}</p>
-                                <input
-                                    type="file"
-                                    accept=".xlsx,.xls,.csv"
-                                    onChange={handleFileSelect}
-                                    className="hidden"
-                                    id="open-day-file-upload"
-                                />
-                                <label htmlFor="open-day-file-upload">
-                                    <Button asChild size="sm">
-                                        <span>{t("upload.button")}</span>
-                                    </Button>
-                                </label>
-                            </>
-                        )}
-                    </div>
-                </CardContent>
-            </Card>
+            <DropZone
+                i18nNs="openDay"
+                multiple={false}
+                inputId="open-day-file-upload"
+                busy={uploading}
+                busyLabel={t("upload.uploadingProgress", { current: 1, total: 1 })}
+                onFiles={onFiles}
+            />
 
             {uploadResult && (
                 uploadResult.response ? (

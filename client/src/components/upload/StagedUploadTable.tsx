@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next";
 import { X, CheckCircle2, XCircle, AlertTriangle, Loader2, Wand2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
     Select,
     SelectContent,
@@ -30,12 +29,12 @@ interface StagedUploadTableProps {
 }
 
 function rowClass(sf: StagedFile): string {
-    if (sf.uploadStatus === "uploading") return "bg-blue-50";
-    if (sf.uploadStatus === "success") return "bg-green-50";
-    if (sf.uploadStatus === "failed") return "bg-red-50";
-    if (sf.validationStatus === "duplicate") return "bg-orange-50";
-    if (sf.validationStatus === "needs-input") return "bg-yellow-50";
-    return "";
+    if (sf.uploadStatus === "uploading") return "bg-primary/5 hover:bg-primary/10";
+    if (sf.uploadStatus === "success") return "bg-emerald-500/[0.06] hover:bg-emerald-500/10";
+    if (sf.uploadStatus === "failed") return "bg-destructive/10 hover:bg-destructive/15";
+    if (sf.validationStatus === "duplicate") return "bg-amber-500/10 hover:bg-amber-500/15";
+    if (sf.validationStatus === "needs-input") return "bg-amber-500/[0.07] hover:bg-amber-500/12";
+    return "hover:bg-secondary/80";
 }
 
 function StatusCell({ sf, onRetry }: { sf: StagedFile; onRetry: () => void }) {
@@ -105,12 +104,27 @@ function StatusCell({ sf, onRetry }: { sf: StagedFile; onRetry: () => void }) {
 
     // pending states
     if (sf.validationStatus === "ready") {
-        return <Badge variant="outline" className="text-xs border-green-400 text-green-700 bg-green-50">{t("status.ready")}</Badge>;
+        return (
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                <CheckCircle2 className="size-3.5 shrink-0" />
+                {t("status.ready")}
+            </div>
+        );
     }
     if (sf.validationStatus === "duplicate") {
-        return <Badge variant="outline" className="text-xs border-orange-400 text-orange-700 bg-orange-50">{t("status.duplicate")}</Badge>;
+        return (
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-900 dark:text-amber-100">
+                <AlertTriangle className="size-3.5 shrink-0" />
+                {t("status.duplicate")}
+            </div>
+        );
     }
-    return <Badge variant="outline" className="text-xs border-yellow-400 text-yellow-700 bg-yellow-50">{t("status.needsInput")}</Badge>;
+    return (
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/12 px-3 py-1 text-xs font-bold text-amber-900 dark:text-amber-100">
+            <AlertTriangle className="size-3.5 shrink-0" />
+            {t("status.needsInput")}
+        </div>
+    );
 }
 
 function FileTypeSelect({ sf, onUpdate }: { sf: StagedFile; onUpdate: (patch: Partial<StagedFile>) => void }) {
@@ -219,41 +233,53 @@ export function StagedUploadTable({ files, onUpdate, onRemove, onRetry }: Staged
     if (files.length === 0) return null;
 
     return (
-        <div className="rounded-md border overflow-hidden">
+        <div className="overflow-hidden rounded-xl border border-border/50 bg-card shadow-sm">
             <Table>
                 <TableHeader>
-                    <TableRow className="bg-accent/50">
-                        <TableHead className="text-xs font-bold w-8 text-right">#</TableHead>
-                        <TableHead className="text-xs font-bold">{t("history.file")}</TableHead>
-                        <TableHead className="text-xs font-bold">{t("fileType.label")}</TableHead>
-                        <TableHead className="text-xs font-bold">{t("period.label")}</TableHead>
-                        <TableHead className="text-xs font-bold">{t("year.label")}</TableHead>
-                        <TableHead className="text-xs font-bold">{t("history.status")}</TableHead>
-                        <TableHead className="w-8" />
+                    <TableRow className="border-b border-border/50 bg-secondary/80 hover:bg-secondary/80">
+                        <TableHead className="w-8 px-4 py-4 text-right text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                            #
+                        </TableHead>
+                        <TableHead className="px-4 py-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                            {t("history.file")}
+                        </TableHead>
+                        <TableHead className="px-4 py-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                            {t("fileType.label")}
+                        </TableHead>
+                        <TableHead className="px-4 py-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                            {t("period.label")}
+                        </TableHead>
+                        <TableHead className="px-4 py-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                            {t("year.label")}
+                        </TableHead>
+                        <TableHead className="px-4 py-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                            {t("history.status")}
+                        </TableHead>
+                        <TableHead className="w-10 px-2" />
                     </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody className="divide-y divide-border/50">
                     {files.map((sf, index) => (
                         <TableRow key={sf.id} className={rowClass(sf)}>
-                            <TableCell className="text-xs text-muted-foreground py-2">{index + 1}</TableCell>
-                            <TableCell className="text-sm py-2 max-w-[200px]">
+                            <TableCell className="px-4 py-3 text-xs text-muted-foreground">{index + 1}</TableCell>
+                            <TableCell className="max-w-[200px] px-4 py-3 text-sm">
                                 <span className="truncate block font-medium" title={sf.filename}>
                                     {sf.filename}
                                 </span>
                             </TableCell>
-                            <TableCell className="py-1.5">
+                            <TableCell className="px-4 py-2">
                                 <FileTypeSelect sf={sf} onUpdate={(patch) => onUpdate(sf.id, patch)} />
                             </TableCell>
-                            <TableCell className="py-1.5">
+                            <TableCell className="px-4 py-2">
                                 <PeriodSelect sf={sf} onUpdate={(patch) => onUpdate(sf.id, patch)} />
                             </TableCell>
-                            <TableCell className="py-1.5">
+                            <TableCell className="px-4 py-2">
                                 <YearSelect sf={sf} onUpdate={(patch) => onUpdate(sf.id, patch)} />
                             </TableCell>
-                            <TableCell className="py-1.5 max-w-[220px]">
+                            <TableCell className="max-w-[220px] px-4 py-2">
                                 <StatusCell sf={sf} onRetry={() => onRetry(sf.id)} />
                             </TableCell>
-                            <TableCell className="py-1.5">
+                            <TableCell className="px-2 py-2">
                                 <Button
                                     variant="ghost"
                                     size="sm"

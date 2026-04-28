@@ -1,4 +1,4 @@
-import { fetchApi, buildQueryString, API_BASE_URL } from "./core";
+import { fetchApi, fetchApiFormData, buildQueryString } from "./core";
 import { ApiError } from "../api-error";
 
 import {
@@ -12,17 +12,12 @@ export const ingestionApi = {
     file: File,
     params: { file_type?: "grades" | "events"; period?: string; year?: string } = {},
   ) => {
-    const formData = new FormData();
-    formData.append("file", file);
-
     const queryString = buildQueryString(params);
-    const response = await fetch(
-      `${API_BASE_URL}/api/ingest/upload${queryString}`,
-      {
-        method: "POST",
-        body: formData,
-      },
-    );
+    const response = await fetchApiFormData(`/api/ingest/upload${queryString}`, () => {
+      const formData = new FormData();
+      formData.append("file", file);
+      return formData;
+    });
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
