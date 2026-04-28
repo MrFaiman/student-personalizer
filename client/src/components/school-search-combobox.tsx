@@ -31,6 +31,8 @@ type MashovSchoolComboboxProps = {
   noneLabel: string;
   searchPlaceholder?: string;
   className?: string;
+  /** Merged into the trigger `Button` (e.g. rounded-full). */
+  triggerClassName?: string;
 };
 
 export function MashovSchoolCombobox({
@@ -43,6 +45,7 @@ export function MashovSchoolCombobox({
   noneLabel,
   searchPlaceholder = "חיפוש לפי שם או סמל…",
   className,
+  triggerClassName,
 }: MashovSchoolComboboxProps) {
   const [open, setOpen] = useState(false);
   const [searchInput, setSearchInput] = useState("");
@@ -80,7 +83,7 @@ export function MashovSchoolCombobox({
       <Button
         type="button"
         variant="outline"
-        className="w-full justify-between gap-2 font-normal"
+        className={cn("w-full justify-between gap-2 font-normal", triggerClassName)}
         disabled={disabled}
         onClick={() => {
           if (!open) setSearchInput("");

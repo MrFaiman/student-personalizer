@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { School } from "lucide-react";
 
+import { SchoolSelectIcon } from "@/components/SchoolSelectIcon";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/lib/auth-store";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,7 @@ export function GlobalAdminSchoolButton({ onNavigate, className }: Props) {
   return (
     <Button asChild variant="outline" size="sm" className={cn("h-8 gap-2 font-normal", className)}>
       <Link to="/select-school" onClick={onNavigate}>
-        <School className="size-4 shrink-0" aria-hidden />
+        <SchoolSelectIcon />
         <span className="truncate">{t("schools.changeSchool")}</span>
       </Link>
     </Button>

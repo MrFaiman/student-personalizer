@@ -1,7 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -10,28 +9,37 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  GraduationCap,
   LayoutDashboard,
   Users,
-  Shield,
+  Settings,
   School,
   Upload,
   Brain,
-  Search,
   UserCheck,
   BarChart3,
   Book,
   CalendarDays,
   LogOut,
   ShieldCheck,
+  CircleHelp,
 } from "lucide-react";
-import { GlobalAdminSchoolButton } from "@/components/GlobalAdminSchoolButton";
 import { useAuthStore } from "@/lib/auth-store";
 import { useFilterStore } from "@/lib/filter-store";
 import { formatHebrewYear } from "@/lib/hebrew-year";
 import { analyticsApi } from "@/lib/api";
 import { METADATA_STALE_TIME_MS } from "@/lib/constants";
 import { useAppForm } from "@/lib/form";
+import { cn } from "@/lib/utils";
+
+function navRowClass(active: boolean, disabled: boolean) {
+  return cn(
+    "me-4 flex items-center gap-3 rounded-l-full py-3 ps-4 pe-2 text-right font-['Heebo',sans-serif] text-sm transition-colors",
+    active
+      ? "bg-card font-bold text-primary shadow-sm dark:bg-indigo-950/50 dark:text-indigo-200"
+      : "font-medium text-muted-foreground hover:bg-primary/10 hover:text-primary dark:hover:bg-indigo-950/30 dark:hover:text-indigo-200",
+    disabled && "pointer-events-none opacity-50 grayscale",
+  );
+}
 
 const navItems = [
   { icon: LayoutDashboard, labelKey: "nav.dashboard", path: "/" },
@@ -90,210 +98,182 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void } = {})
   const isEmptyState = !kpisLoading && kpis?.total_students === 0;
 
   return (
-    <div className="p-6 flex flex-col gap-6 h-full justify-between">
-      <div className="flex flex-col gap-6">
-        {/* Logo */}
+    <div dir="rtl" className="flex h-full min-h-0 flex-col gap-2 py-6">
+      {/* Brand */}
+      <div className="mb-6 shrink-0 px-6">
         <div className="flex items-center gap-3">
-          <div className="bg-primary/10 rounded-full p-2">
-            <GraduationCap className="size-7 text-primary" />
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md shadow-primary/25">
+            <School className="size-5" strokeWidth={2} aria-hidden />
           </div>
-          <div className="flex flex-col">
-            <h1 className="text-lg font-bold leading-tight">{t("appName")}</h1>
-            <p className="text-muted-foreground text-xs">{t("appTagline")}</p>
-          </div>
-        </div>
-
-        {/* Navigation */}
-        <nav className="flex flex-col gap-1">
-          {navItems.map((item) => {
-            const isActive =
-              currentPath === item.path ||
-              (item.path !== "/" && currentPath.startsWith(item.path));
-            const isDisabled = isEmptyState && item.path !== "/upload" && item.path !== "/open-day";
-
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                disabled={isDisabled}
-                onClick={onNavigate}
-                className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-accent"
-                  } ${isDisabled ? "opacity-50 pointer-events-none grayscale" : ""}`}
-              >
-                <item.icon className="size-5" aria-hidden="true" />
-                <span
-                  className={`text-sm ${isActive ? "font-semibold" : "font-medium"}`}
-                >
-                  {t(item.labelKey)}
-                </span>
-              </Link>
-            );
-          })}
-
-          {isAdmin && (
-            <Link
-              to="/admin/users"
-              onClick={onNavigate}
-              className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
-                currentPath.startsWith("/admin")
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-accent"
-              }`}
-            >
-              <Shield className="size-5" aria-hidden="true" />
-              <span
-                className={`text-sm ${
-                  currentPath.startsWith("/admin") ? "font-semibold" : "font-medium"
-                }`}
-              >
-                {t("nav.userManagement")}
-              </span>
-            </Link>
-          )}
-        </nav>
-
-        {/* Filters */}
-        <div
-          className={`pt-4 border-t border-border ${isEmptyState ? "opacity-50 pointer-events-none grayscale" : ""}`}
-        >
-          <p className="text-xs font-bold text-muted-foreground px-3 mb-3 uppercase tracking-wider">
-            {t("filters.title")}
-          </p>
-          <div className="flex flex-col gap-3 px-1">
-            {/* Year Filter */}
-            <form.Field name="year">
-              {(field) => (
-                <Select
-                  value={field.state.value}
-                  onValueChange={(v) => {
-                    field.handleChange(v as typeof field.state.value);
-                    setFilter("year", v === "__all__" ? undefined : v);
-                  }}
-                  disabled={isEmptyState}
-                  dir="rtl"
-                >
-                  <SelectTrigger className="h-9 text-sm w-full">
-                    <SelectValue placeholder={t("filters.allYears", "כל השנים")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__all__">
-                      {t("filters.allYears", "כל השנים")}
-                    </SelectItem>
-                    {metadata?.years.map((year) => (
-                      <SelectItem key={year} value={year}>
-                        {formatHebrewYear(year)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </form.Field>
-
-            {/* Period Filter */}
-            <form.Field name="period">
-              {(field) => (
-                <Select
-                  value={field.state.value}
-                  onValueChange={(v) => {
-                    field.handleChange(v as typeof field.state.value);
-                    setFilter("period", v === "__all__" ? undefined : v);
-                  }}
-                  disabled={isEmptyState}
-                  dir="rtl"
-                >
-                  <SelectTrigger className="h-9 text-sm w-full">
-                    <SelectValue placeholder={t("filters.allPeriods")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__all__">
-                      {t("filters.allPeriods")}
-                    </SelectItem>
-                    {metadata?.periods.map((period) => (
-                      <SelectItem key={period} value={period}>
-                        {period}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </form.Field>
-
-            {/* Grade Level Filter */}
-            <form.Field name="gradeLevel">
-              {(field) => (
-                <Select
-                  value={field.state.value}
-                  onValueChange={(v) => {
-                    field.handleChange(v as typeof field.state.value);
-                    setFilter("gradeLevel", v === "__all__" ? undefined : v);
-                  }}
-                  disabled={isEmptyState}
-                  dir="rtl"
-                >
-                  <SelectTrigger className="h-9 text-sm w-full">
-                    <SelectValue placeholder={t("filters.allGradeLevels")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__all__">
-                      {t("filters.allGradeLevels")}
-                    </SelectItem>
-                    {metadata?.grade_levels.map((level) => (
-                      <SelectItem key={level} value={level}>
-                        {t("filters.gradeLevel", { level })}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </form.Field>
+          <div className="min-w-0 text-right">
+            <h2 className="font-['Heebo',sans-serif] text-lg font-black leading-tight text-foreground">
+              {t("appName")}
+            </h2>
+            <p className="font-['Heebo',sans-serif] text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+              {t("appTagline")}
+            </p>
           </div>
         </div>
       </div>
 
-      {/* Bottom Actions */}
-      <div className="flex flex-col gap-3">
-        <Link
-          to="/students"
-          className={isEmptyState ? "pointer-events-none" : ""}
-        >
-          <Button className="w-full gap-2" disabled={isEmptyState}>
-            <Search className="size-4" />
-            <span>{t("filters.searchStudent")}</span>
-          </Button>
-        </Link>
+      {/* Primary nav */}
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-4">
+        {navItems.map((item) => {
+          const isActive =
+            currentPath === item.path ||
+            (item.path !== "/" && currentPath.startsWith(item.path));
+          const isDisabled = isEmptyState && item.path !== "/upload" && item.path !== "/open-day";
 
-        {user && (
-          <div className="pt-3 border-t border-border space-y-2">
-            <div className="px-3 py-1">
-              <p className="text-sm font-medium truncate">{user.display_name}</p>
-              <p className="text-xs text-muted-foreground truncate">{t(`auth.role.${user.role}`)}</p>
-            </div>
-            <GlobalAdminSchoolButton
-              onNavigate={onNavigate}
-              className="w-full justify-start h-9 sm:h-8"
-            />
-            <Link to="/security/mfa" onClick={onNavigate}>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground"
-              >
-                <ShieldCheck className="size-4" />
-                <span>{t("security.mfa.title")}</span>
-              </Button>
+          return (
+            <Link
+              key={item.path}
+              to={item.path}
+              disabled={isDisabled}
+              onClick={onNavigate}
+              className={navRowClass(isActive, isDisabled)}
+            >
+              <item.icon className="size-5 shrink-0 opacity-90" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{t(item.labelKey)}</span>
             </Link>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground"
+          );
+        })}
+
+        {isAdmin && (
+          <Link
+            to="/admin/users"
+            onClick={onNavigate}
+            className={navRowClass(currentPath.startsWith("/admin"), false)}
+          >
+            <Settings className="size-5 shrink-0 opacity-90" aria-hidden />
+            <span className="min-w-0 flex-1 truncate">{t("nav.userManagement")}</span>
+          </Link>
+        )}
+      </nav>
+
+      {/* Context filters */}
+      <div
+        className={cn(
+          "shrink-0 border-t border-border/30 px-4 pt-4",
+          isEmptyState && "pointer-events-none opacity-50 grayscale",
+        )}
+      >
+        <p className="mb-3 px-1 text-right text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          {t("filters.title")}
+        </p>
+        <div className="flex flex-col gap-2.5">
+          <form.Field name="year">
+            {(field) => (
+              <Select
+                value={field.state.value}
+                onValueChange={(v) => {
+                  field.handleChange(v as typeof field.state.value);
+                  setFilter("year", v === "__all__" ? undefined : v);
+                }}
+                disabled={isEmptyState}
+                dir="rtl"
+              >
+                <SelectTrigger className="h-9 w-full rounded-full border-0 bg-card/80 text-sm shadow-sm">
+                  <SelectValue placeholder={t("filters.allYears", "כל השנים")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">{t("filters.allYears", "כל השנים")}</SelectItem>
+                  {metadata?.years.map((y) => (
+                    <SelectItem key={y} value={y}>
+                      {formatHebrewYear(y)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </form.Field>
+
+          <form.Field name="period">
+            {(field) => (
+              <Select
+                value={field.state.value}
+                onValueChange={(v) => {
+                  field.handleChange(v as typeof field.state.value);
+                  setFilter("period", v === "__all__" ? undefined : v);
+                }}
+                disabled={isEmptyState}
+                dir="rtl"
+              >
+                <SelectTrigger className="h-9 w-full rounded-full border-0 bg-card/80 text-sm shadow-sm">
+                  <SelectValue placeholder={t("filters.allPeriods")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">{t("filters.allPeriods")}</SelectItem>
+                  {metadata?.periods.map((p) => (
+                    <SelectItem key={p} value={p}>
+                      {p}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </form.Field>
+
+          <form.Field name="gradeLevel">
+            {(field) => (
+              <Select
+                value={field.state.value}
+                onValueChange={(v) => {
+                  field.handleChange(v as typeof field.state.value);
+                  setFilter("gradeLevel", v === "__all__" ? undefined : v);
+                }}
+                disabled={isEmptyState}
+                dir="rtl"
+              >
+                <SelectTrigger className="h-9 w-full rounded-full border-0 bg-card/80 text-sm shadow-sm">
+                  <SelectValue placeholder={t("filters.allGradeLevels")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">{t("filters.allGradeLevels")}</SelectItem>
+                  {metadata?.grade_levels.map((level) => (
+                    <SelectItem key={level} value={level}>
+                      {t("filters.gradeLevel", { level })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </form.Field>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="mt-auto shrink-0 space-y-1 border-t border-border/30 px-4 pt-4">
+        {user && (
+          <>
+            <div
+              className="me-4 flex items-center gap-3 py-2.5 ps-4 pe-2 text-right font-['Heebo',sans-serif] text-sm font-medium text-muted-foreground/75"
+              title={t("nav.help")}
+            >
+              <CircleHelp className="size-5 shrink-0 opacity-80" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{t("nav.help")}</span>
+            </div>
+
+            <Link
+              to="/enroll/mfa"
+              onClick={onNavigate}
+              className={navRowClass(currentPath.startsWith("/enroll/mfa"), false)}
+            >
+              <ShieldCheck className="size-5 shrink-0 opacity-90" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{t("security.mfa.title")}</span>
+            </Link>
+
+            <button
+              type="button"
+              className={cn(
+                "me-4 flex w-full items-center gap-3 rounded-l-full py-3 ps-4 pe-2 text-right font-['Heebo',sans-serif] text-sm font-medium transition-colors",
+                "text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/15",
+              )}
               onClick={handleLogout}
             >
-              <LogOut className="size-4" />
-              <span>{t("auth.signOut")}</span>
-            </Button>
-          </div>
+              <LogOut className="size-5 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{t("auth.signOut")}</span>
+            </button>
+          </>
         )}
       </div>
     </div>

@@ -6,5 +6,6 @@ export const FilterStateSchema = z.object({
     gradeLevel: z.string().optional(),
     classId: z.string().optional(),
     teacher: z.string().optional(),
+    subject: z.string().optional(),
 });
 export type FilterState = z.infer<typeof FilterStateSchema>;

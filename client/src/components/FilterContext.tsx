@@ -15,6 +15,7 @@ export function useFilters() {
         gradeLevel: store.gradeLevel,
         classId: store.classId,
         teacher: store.teacher,
+        subject: store.subject,
     };
     return {
         filters,

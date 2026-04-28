@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SchoolSelectIcon } from "@/components/SchoolSelectIcon";
 import { authApi } from "@/lib/api/auth";
 import { useAuthStore } from "@/lib/auth-store";
 import type { SchoolOption } from "@/lib/types/auth";
@@ -53,6 +54,7 @@ export function SchoolSwitcher() {
       disabled={isLoading || options.length === 0}
     >
       <SelectTrigger className="h-8 w-[220px]">
+        <SchoolSelectIcon />
         <SelectValue placeholder={t("schools.selectSchool")} />
       </SelectTrigger>
       <SelectContent>

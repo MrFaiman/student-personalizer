@@ -22,7 +22,7 @@ export function useTableSort<T extends string = string>(defaultColumn?: T, defau
         });
     }, []);
 
-    return { sort, toggleSort };
+    return { sort, setSort, toggleSort };
 }
 
 /**

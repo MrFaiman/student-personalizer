@@ -12,6 +12,7 @@ const defaultFilters: FilterState = {
     gradeLevel: undefined,
     classId: undefined,
     teacher: undefined,
+    subject: undefined,
 };
 
 export const useFilterStore = create<FilterStore>((set) => ({
